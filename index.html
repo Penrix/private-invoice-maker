@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Invoice & Receipt Maker — 100% Client-Side, No Sign-Up</title>
+<style>
+:root{
+  --paper:#fffdf9; --ink:#1c1a17; --ink-soft:#57524a; --line:#d8d2c6;
+  --accent:#8a6d3b; --accent-ink:#fff; --bg:#efeae0; --panel:#f7f3ea;
+  --btn:#ffffff; --btn-line:#cfc7b8; --ok:#2e6e4e; --bad:#a03b2e;
+  --shadow:0 2px 10px rgba(40,30,10,.08);
+}
+[data-theme="dark"]{
+  --paper:#201d18; --ink:#ece6da; --ink-soft:#a49b8c; --line:#423c31;
+  --accent:#c9a25e; --accent-ink:#201d18; --bg:#14120e; --panel:#1b1813;
+  --btn:#26221b; --btn-line:#453e31; --shadow:0 2px 10px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);line-height:1.5}
+input,textarea,select,button{font:inherit;color:inherit}
+input[type=text],input[type=email],input[type=date],input[type=number],input[type=file],select,textarea{
+  background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%;
+}
+textarea{resize:vertical}
+button{cursor:pointer;background:var(--btn);border:1px solid var(--btn-line);border-radius:4px;padding:7px 12px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.icon{padding:4px 9px;line-height:1}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:1.15rem;margin:0;font-weight:normal;letter-spacing:.5px}
+header h1 strong{color:var(--accent)}
+.privacy{font-size:.8rem;color:var(--ink-soft);font-style:italic}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mode-switch{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.mode-switch button{border:none;border-radius:0;background:var(--btn)}
+.mode-switch button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+main{max-width:1200px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.2fr);gap:20px;align-items:start}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+section.editor{background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow)}
+.editor fieldset{border:none;border-bottom:1px dashed var(--line);margin:0;padding:14px 18px}
+.editor legend{font-variant:small-caps;letter-spacing:1px;color:var(--accent);padding:0;font-size:.95rem}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.frow.one{grid-template-columns:1fr}
+label{display:block;font-size:.8rem;color:var(--ink-soft);margin-bottom:3px}
+.items-head{display:grid;grid-template-columns:28px 1fr 64px 92px 88px 66px;gap:6px;align-items:center;margin-bottom:4px;font-size:.75rem;color:var(--ink-soft)}
+.item-row{display:grid;grid-template-columns:28px 1fr 64px 92px 88px 66px;gap:6px;align-items:center;margin-bottom:6px}
+.item-row input{padding:5px 6px}
+.totals{margin-top:10px;text-align:right;font-size:.95rem}
+.totals .grand{font-size:1.2rem;border-top:2px solid var(--ink);padding-top:4px;margin-top:4px}
+.preview-wrap{background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:14px}
+.doc{background:var(--paper);border:1px solid var(--line);max-width:794px;margin:0 auto;padding:48px 52px;min-height:1050px;box-shadow:var(--shadow)}
+.doc-head{display:flex;justify-content:space-between;gap:20px;border-bottom:3px double var(--ink);padding-bottom:16px;margin-bottom:20px}
+.doc-head h2{margin:0 0 2px;font-size:1.5rem}
+.doc-logo{max-height:80px;max-width:180px;display:block;margin-bottom:6px}
+.doc-title{font-size:2rem;letter-spacing:4px;text-align:right;font-variant:small-caps;margin:0}
+.doc-meta{margin-top:10px;font-size:.9rem}
+.doc-meta table{border-collapse:collapse}
+.doc-meta td{padding:2px 10px}
+.doc-meta td:first-child{color:var(--ink-soft);text-align:right}
+.party{display:flex;justify-content:space-between;gap:24px;margin-bottom:20px;font-size:.92rem}
+.party h3{font-variant:small-caps;margin:0 0 4px;font-size:.85rem;letter-spacing:1px;color:var(--ink-soft)}
+table.lines{width:100%;border-collapse:collapse;font-size:.92rem}
+table.lines th{border-bottom:2px solid var(--ink);text-align:left;padding:6px 8px;font-variant:small-caps;letter-spacing:1px}
+table.lines td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+table.lines .num{text-align:right;white-space:nowrap}
+.lines-foot td{border-bottom:none;padding-top:10px}
+.doc-notes{margin-top:24px;font-size:.85rem;color:var(--ink-soft);white-space:pre-wrap}
+.badge{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:3px;padding:1px 8px;font-size:.75rem;letter-spacing:2px;font-variant:small-caps;margin-top:6px}
+footer{text-align:center;padding:24px;font-size:.85rem;color:var(--ink-soft)}
+footer a{color:var(--accent)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;max-width:420px;box-shadow:var(--shadow);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:4px;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media print{
+  body{background:#fff}
+  header,section.editor,footer,.preview-wrap>div:not(.doc),dialog,.toast{display:none!important}
+  main{display:block;max-width:none;margin:0;padding:0}
+  .preview-wrap{border:none;box-shadow:none;padding:0;background:#fff}
+  .doc{border:none;box-shadow:none;max-width:none;min-height:auto;padding:0;margin:0}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body data-theme="light">
+<header>
+  <h1><strong>Private Invoice &amp; Receipt Maker</strong></h1>
+  <span class="privacy">100% Offline in Your Browser — Zero Servers, Zero Tracking, Zero Sign-Up.</span>
+  <div class="toolbar">
+    <div class="mode-switch" role="group" aria-label="Document mode">
+      <button id="modeInvoice" aria-pressed="true" onclick="setMode('invoice')">Invoice</button>
+      <button id="modeReceipt" aria-pressed="false" onclick="setMode('receipt')">Receipt</button>
+    </div>
+    <button onclick="toggleTheme()" id="themeBtn" title="Toggle dark / light">◐ Theme</button>
+  </div>
+</header>
+<main>
+<section class="editor" aria-label="Editor">
+  <fieldset>
+    <legend>Document</legend>
+    <div class="frow">
+      <div><label for="fNumber">Document Number</label><input type="text" id="fNumber" value="INV-0001" oninput="render()"></div>
+      <div><label for="fCurrency">Currency</label>
+        <select id="fCurrency" onchange="render()">
+          <option value="USD">$|USD</option><option value="EUR">€|EUR</option>
+          <option value="GBP">£|GBP</option><option value="CNY">¥|CNY</option>
+          <option value="JPY">¥|JPY</option>
+        </select></div>
+    </div>
+    <div class="frow">
+      <div><label for="fIssue">Issue Date</label><input type="date" id="fIssue" oninput="render()"></div>
+      <div><label for="fDue">Due Date</label><input type="date" id="fDue" oninput="render()"></div>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Sender</legend>
+    <div class="frow one"><div><label for="fFromName">Name</label><input type="text" id="fFromName" value="Your Company LLC" oninput="render()"></div></div>
+    <div class="frow">
+      <div><label for="fFromEmail">Email</label><input type="email" id="fFromEmail" value="billing@example.com" oninput="render()"></div>
+      <div><label for="fLogo">Logo (local only)</label><input type="file" id="fLogo" accept="image/*" onchange="loadLogo(this)"></div>
+    </div>
+    <div class="frow one"><div><label for="fFromAddr">Address</label><textarea id="fFromAddr" rows="2" oninput="render()">123 Main Street&#10;Springfield, ST 00000</textarea></div></div>
+  </fieldset>
+  <fieldset>
+    <legend>Client</legend>
+    <div class="frow one"><div><label for="fToName">Name</label><input type="text" id="fToName" value="Client Name" oninput="render()"></div></div>
+    <div class="frow one"><div><label for="fToAddr">Address</label><textarea id="fToAddr" rows="2" oninput="render()">Client Address&#10;City, Country</textarea></div></div>
+  </fieldset>
+  <fieldset>
+    <legend>Line Items</legend>
+    <div class="items-head"><span></span><span>Description</span><span>Qty</span><span>Unit Price</span><span>Amount</span><span>Order</span></div>
+    <div id="items"></div>
+    <button type="button" onclick="addItem()">＋ Add Item</button>
+    <div class="totals">
+      <div>Subtotal: <span id="tSub"></span></div>
+      <div>Discount: <input type="number" id="fDiscount" value="0" min="0" step="0.01" style="width:90px" oninput="render()"> 
+        <select id="fDiscountType" onchange="render()" style="width:auto"><option value="amt">amount</option><option value="pct">%</option></select></div>
+      <div>Tax: <input type="number" id="fTax" value="0" min="0" step="0.01" style="width:90px" oninput="render()"> %</div>
+      <div class="grand">Total: <span id="tTotal"></span></div>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Notes &amp; Terms</legend>
+    <div class="frow one"><div><textarea id="fNotes" rows="3" oninput="render()">Thank you for your business.&#10;Payment due within 30 days.</textarea></div></div>
+    <div class="frow">
+      <button class="primary" onclick="saveTemplate()">💾 Save Template</button>
+      <button onclick="loadTemplate()">📂 Load Template</button>
+      <button onclick="exportJSON()">⬇ Export JSON</button>
+      <button onclick="document.getElementById('importFile').click()">⬆ Import JSON</button>
+      <input type="file" id="importFile" accept=".json,application/json" class="sr" onchange="importJSON(this)">
+      <button onclick="window.print()">🖨 Print / Save PDF</button>
+    </div>
+  </fieldset>
+</section>
+<div class="preview-wrap">
+  <div style="margin-bottom:10px;font-size:.8rem;color:var(--ink-soft);text-align:right">Live preview — A4</div>
+  <div class="doc" id="doc">
+    <div class="doc-head">
+      <div>
+        <img id="docLogo" class="doc-logo" alt="" hidden>
+        <h2 id="docFromName"></h2>
+        <div id="docFromAddr" style="font-size:.85rem;color:var(--ink-soft)"></div>
+        <div id="docFromEmail" style="font-size:.85rem;color:var(--ink-soft)"></div>
+      </div>
+      <div style="text-align:right">
+        <p class="doc-title" id="docTitle">Invoice</p>
+        <span class="badge" id="docBadge"></span>
+        <div class="doc-meta"><table>
+          <tr><td>No.</td><td id="docNumber"></td></tr>
+          <tr><td>Issued</td><td id="docIssue"></td></tr>
+          <tr id="rowDue"><td>Due</td><td id="docDue"></td></tr>
+        </table></div>
+      </div>
+    </div>
+    <div class="party">
+      <div><h3>From</h3><strong id="docFromName2"></strong></div>
+      <div><h3>Bill To</h3><strong id="docToName"></strong><div id="docToAddr" style="color:var(--ink-soft);font-size:.85rem"></div></div>
+    </div>
+    <table class="lines">
+      <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Amount</th></tr></thead>
+      <tbody id="docLines"></tbody>
+    </table>
+    <table class="lines" style="margin-top:8px"><tbody id="docTotals"></tbody></table>
+    <div class="doc-notes" id="docNotes"></div>
+  </div>
+</div>
+</main>
+<footer>
+  <a href="#support" onclick="event.preventDefault();document.getElementById('support').showModal()">Support this free tool</a>
+  · Your data never leaves this page.
+</footer>
+<dialog id="support">
+  <h3 style="margin-top:0;font-variant:small-caps">Support this free tool</h3>
+  <p style="font-size:.9rem">This maker is 100% client-side and free forever. If it helped you, consider a tip or share it:</p>
+  <textarea id="tipBox" rows="3" style="width:100%">Star or follow updates on GitHub: https://github.com/Penrix/private-invoice-maker</textarea>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <button class="primary" onclick="copyTip()">Copy</button>
+    <button onclick="document.getElementById('support').close()">Close</button>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let logoData="", items=[], theme=localStorage.getItem("pv_theme")||"light";
+document.body.dataset.theme=theme;
+$("fIssue").value=new Date().toISOString().slice(0,10);
+const d=new Date();d.setDate(d.getDate()+30);$("fDue").value=d.toISOString().slice(0,10);
+addItem({desc:"Consulting / Engineering Services",qty:1,price:150});setMode("invoice");render();
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
+function toggleTheme(){theme=theme==="light"?"dark":"light";document.body.dataset.theme=theme;localStorage.setItem("pv_theme",theme);}
+function setMode(m){
+  $("modeInvoice").setAttribute("aria-pressed",m==="invoice");
+  $("modeReceipt").setAttribute("aria-pressed",m==="receipt");
+  $("docTitle").textContent=m==="invoice"?"Invoice":"Receipt";
+  $("rowDue").style.display=m==="invoice"?"":"none";
+  $("fNumber").value=m==="invoice"?$("fNumber").value.replace(/^RCPT/,"INV").replace(/^INV/,"INV"):($("fNumber").value.startsWith("INV")?"RCPT"+$("fNumber").value.slice(3):$("fNumber").value);
+  $("docBadge").textContent=m==="invoice"?"Payment Request":"Paid";
+}
+function addItem(v){
+  items.push(Object.assign({desc:"",qty:1,price:0},v||{}));
+  drawItems();render();
+}
+function drawItems(){
+  const wrap=$("items");wrap.innerHTML="";
+  items.forEach((it,i)=>{
+    const row=document.createElement("div");row.className="item-row";
+    row.innerHTML=`<button class="icon" title="Remove" onclick="rmItem(${i})">✕</button>
+      <input type="text" value="${esc(it.desc)}" placeholder="Description" oninput="items[${i}].desc=this.value;render()">
+      <input type="number" min="0" step="any" value="${it.qty}" oninput="items[${i}].qty=+this.value||0;render()">
+      <input type="number" min="0" step="any" value="${it.price}" oninput="items[${i}].price=+this.value||0;render()">
+      <span class="num" id="amt${i}"></span>
+      <span><button class="icon" title="Move up" ${i===0?"disabled":""} onclick="mv(${i},-1)">↑</button> <button class="icon" title="Move down" ${i===items.length-1?"disabled":""} onclick="mv(${i},1)">↓</button></span>`;
+    wrap.appendChild(row);
+  });
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+function rmItem(i){items.splice(i,1);if(!items.length)addItem();drawItems();render();}
+function mv(i,d){const j=i+d;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];drawItems();render();}
+const CURRENCY_SYMBOLS={USD:"$",EUR:"€",GBP:"£",CNY:"¥",JPY:"¥"};
+function cur(){const code=$("fCurrency").value||"USD";return [code,CURRENCY_SYMBOLS[code]||"$"];}
+function fmt(n,sym){return sym+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,",");}
+function totals(){
+  const sub=items.reduce((s,it)=>s+(it.qty||0)*(it.price||0),0);
+  let disc=+$("fDiscount").value||0;
+  if($("fDiscountType").value==="pct")disc=sub*Math.min(disc,100)/100;
+  const tax=(sub-disc)*(+$("fTax").value||0)/100;
+  return {sub,disc,tax,total:Math.max(0,sub-disc+tax)};
+}
+function render(){
+  const [code,sym]=cur();const t=totals();
+  $("tSub").textContent=fmt(t.sub,sym);
+  $("tTotal").textContent=fmt(t.total,sym)+" ("+code+")";
+  $("docFromName").textContent=$("fFromName").value;
+  $("docFromName2").textContent=$("fFromName").value;
+  $("docFromAddr").textContent=$("fFromAddr").value;
+  $("docFromEmail").textContent=$("fFromEmail").value;
+  $("docToName").textContent=$("fToName").value;
+  $("docToAddr").textContent=$("fToAddr").value;
+  $("docNumber").textContent=$("fNumber").value;
+  $("docIssue").textContent=$("fIssue").value;
+  $("docDue").textContent=$("fDue").value;
+  $("docNotes").textContent=$("fNotes").value;
+  const body=$("docLines");body.innerHTML="";
+  items.forEach((it,i)=>{
+    const amt=(it.qty||0)*(it.price||0);
+    const r=document.createElement("tr");
+    r.innerHTML=`<td>${esc(it.desc)||"—"}</td><td class="num">${it.qty}</td><td class="num">${fmt(it.price||0,sym)}</td><td class="num">${fmt(amt,sym)}</td>`;
+    body.appendChild(r);
+    const el=$("amt"+i);if(el)el.textContent=fmt(amt,sym);
+  });
+  if(!items.length)body.innerHTML='<tr><td colspan="4" style="color:var(--ink-soft)">No items yet.</td></tr>';
+  const tf=$("docTotals");tf.innerHTML="";
+  [["Subtotal",t.sub],["Discount",t.disc],["Tax",t.tax]].forEach(([l,v])=>{
+    if(v)tf.insertAdjacentHTML("beforeend",`<tr><td class="num" colspan="3">${l}</td><td class="num">${fmt(v,sym)}</td></tr>`);
+  });
+  tf.insertAdjacentHTML("beforeend",`<tr style="border-top:2px solid var(--ink)"><td class="num" colspan="3"><strong>Total (${code})</strong></td><td class="num"><strong>${fmt(t.total,sym)}</strong></td></tr>`);
+}
+function loadLogo(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{logoData=r.result;const im=$("docLogo");im.src=logoData;im.hidden=false;render();};
+  r.readAsDataURL(f);
+}
+function state(){
+  return {mode:$("docTitle").textContent,number:$("fNumber").value,currency:$("fCurrency").value,
+  issue:$("fIssue").value,due:$("fDue").value,tax:+$("fTax").value||0,discount:+$("fDiscount").value||0,
+  discountType:$("fDiscountType").value,from:{name:$("fFromName").value,email:$("fFromEmail").value,address:$("fFromAddr").value},
+  to:{name:$("fToName").value,address:$("fToAddr").value},items:JSON.parse(JSON.stringify(items)),notes:$("fNotes").value,logo:logoData};
+}
+function apply(s){
+  if(!s)return;
+  $("fNumber").value=s.number||"";$("fCurrency").value=s.currency||"USD";
+  $("fIssue").value=s.issue||"";$("fDue").value=s.due||"";
+  $("fTax").value=s.tax||0;$("fDiscount").value=s.discount||0;$("fDiscountType").value=s.discountType||"amt";
+  $("fFromName").value=s.from?.name||"";$("fFromEmail").value=s.from?.email||"";$("fFromAddr").value=s.from?.address||"";
+  $("fToName").value=s.to?.name||"";$("fToAddr").value=s.to?.address||"";
+  $("fNotes").value=s.notes||"";
+  items=Array.isArray(s.items)&&s.items.length?s.items:[{desc:"",qty:1,price:0}];
+  if(s.logo){logoData=s.logo;const im=$("docLogo");im.src=logoData;im.hidden=false;}else{logoData="";$("docLogo").hidden=true;}
+  setMode(s.mode==="Receipt"?"receipt":"invoice");
+  drawItems();render();
+}
+function saveTemplate(){
+  try{localStorage.setItem("pv_template",JSON.stringify(state()));toast("Template saved locally ✓");}
+  catch(e){toast("Save failed (storage full?)");}
+}
+function loadTemplate(){
+  const raw=localStorage.getItem("pv_template");
+  if(!raw)return toast("No saved template found");
+  try{apply(JSON.parse(raw));toast("Template loaded ✓");}catch(e){toast("Template is corrupted");}
+}
+function exportJSON(){
+  const b=new Blob([JSON.stringify(state(),null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);
+  a.download=($("fNumber").value||"document")+".json";a.click();URL.revokeObjectURL(a.href);
+}
+function importJSON(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{apply(JSON.parse(r.result));toast("Imported ✓");}catch(e){toast("Invalid JSON file");}};
+  r.readAsText(f);input.value="";
+}
+function copyTip(){
+  navigator.clipboard.writeText($("tipBox").value).then(()=>toast("Copied ✓")).catch(()=>{
+    $("tipBox").select();document.execCommand("copy");toast("Copied ✓");});
+}
+</script>
+</body>
+</html>
